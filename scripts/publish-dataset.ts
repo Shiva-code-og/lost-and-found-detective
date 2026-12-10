@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { getFirestore } from 'firebase-admin/firestore';
-import { adminApp, firebaseConfig, validateFirebase } from '../server/firebase.ts';
+import { adminApp } from '../server/firebase.ts';
+import { firebaseConfig, validateFirebase } from '../server/firebase-config.ts';
 import { publicDataset } from '../server/dataset.ts';
 
 if (existsSync('.env')) process.loadEnvFile('.env');

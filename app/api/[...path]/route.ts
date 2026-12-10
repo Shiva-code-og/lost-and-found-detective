@@ -5,8 +5,8 @@ import { confirmPickup, decideClaim, getClaimProof, reviewMatch, submitClaim } f
 import { dashboard, desk, finderHandoffs, markRead } from '../../../server/dashboard.ts';
 import { RequestError, requireValue } from '../../../server/errors.ts';
 import { checkIn, formBody, getPhoto, readBody, recentEvents, reportById, saveReport } from '../../../server/reports.ts';
-import { demoMode } from '../../../server/settings.ts';
-import { appConfig, googleLogin } from '../../../server/firebase.ts';
+import { demoMode, isVercel } from '../../../server/settings.ts';
+import { appConfig } from '../../../server/firebase-config.ts';
 import { liveResponse } from '../../../server/live.ts';
 import { datasetCsv, datasetPage } from '../../../server/dataset.ts';
 
@@ -43,6 +43,11 @@ async function handle(request: Request, context: Context) {
   const route = path.join('/');
   const method = request.method;
   if (method !== 'GET') sameOrigin(request);
+  if (method === 'GET' && route === 'dataset') return json(datasetPage(new URL(request.url).searchParams));
+  if (method === 'GET' && route === 'dataset/download') return new Response(datasetCsv(new URL(request.url).searchParams), { headers: {
+    'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="delhi-metro-found-items.csv"', 'X-Content-Type-Options': 'nosniff',
+  } });
+  requireValue(!isVercel(), 503, 'Use the persistent campus workspace for reports and sign-in.');
   if (method === 'POST' && route === 'session/login') {
     requireValue(appConfig().passwordLogin, 404, 'Use Google sign-in.');
     const { email, password } = await fields(request);
@@ -50,6 +55,7 @@ async function handle(request: Request, context: Context) {
     return json(result.user, 200, result.cookie);
   }
   if (method === 'POST' && route === 'session/google') {
+    const { googleLogin } = await import('../../../server/firebase.ts');
     const result = await googleLogin(request, (await fields(request)).idToken);
     return json(result.user, 200, result.cookie);
   }
@@ -59,10 +65,6 @@ async function handle(request: Request, context: Context) {
     return json(result.user, 200, result.cookie);
   }
   if (method === 'POST' && route === 'session/logout') return json({ ok: true }, 200, logout(request));
-  if (method === 'GET' && route === 'dataset') return json(datasetPage(new URL(request.url).searchParams));
-  if (method === 'GET' && route === 'dataset/download') return new Response(datasetCsv(new URL(request.url).searchParams), { headers: {
-    'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="delhi-metro-found-items.csv"', 'X-Content-Type-Options': 'nosniff',
-  } });
 
   const user = sessionUser(request.headers);
   if (method === 'GET' && route === 'state') return json(dashboard(user));

@@ -3,6 +3,15 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const demoMode = () => process.env['DEMO_MODE'] === '1';
+export const isVercel = () => process.env['VERCEL'] === '1' || Boolean(process.env['VERCEL_REGION']);
+
+export function hostedWorkspace(path: string) {
+  const value = process.env['CAMPUS_WORKSPACE_URL'];
+  const url = value && URL.parse(value);
+  if (!url || url.protocol !== 'https:' || url.username || url.password) return null;
+  return new URL(path, url.origin).href;
+}
+
 export const dataDir = () => resolve(process.env['DATA_DIR'] || (demoMode() ? 'data/demo' : 'data/live'));
 export const uploadsDir = () => resolve(dataDir(), 'uploads');
 export const modelDir = () => resolve(dataDir(), 'models');

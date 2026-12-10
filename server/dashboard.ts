@@ -5,7 +5,7 @@ import { claimEvidence, claimSummary, currentPair, questionFor } from './claims.
 import { recentEvents, reportById, serializeReport } from './reports.ts';
 import { demoMode } from './settings.ts';
 import { requireValue } from './errors.ts';
-import { appConfig } from './firebase.ts';
+import { appConfig } from './firebase-config.ts';
 
 type NoticeRow = { id: string; match_id: string; found_id: string; lost_id: string; created_at: number; read_at: number | null };
 

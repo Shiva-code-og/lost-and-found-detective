@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { db, setSetting } from './db.ts';
+import { validateFirebase } from './firebase-config.ts';
 import { prepareStorage, demoMode } from './settings.ts';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -22,8 +23,8 @@ const useLocalOrigin = !demoMode() && process.env['APP_ORIGIN'] === localOrigin;
 
 prepareStorage();
 db();
-const { validateFirebase, startFirebaseRelay } = await import('./firebase.ts');
 validateFirebase();
+const { startFirebaseRelay } = await import('./firebase.ts');
 if (demoMode()) {
   const { seed } = await import('./seed.ts');
   await seed();

@@ -1,7 +1,8 @@
+import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { sessionUser } from '../../../server/auth.ts';
-import { demoMode } from '../../../server/settings.ts';
+import { demoMode, hostedWorkspace, isVercel } from '../../../server/settings.ts';
 import { afterSignIn, canAccessWorkspace, signInPath, workspaceHome, workspacePaths, workspaceScreen } from '../../../shared/navigation.ts';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,16 @@ export default async function WorkspaceRoute({ params, searchParams }: {
 }) {
   const screen = workspaceScreen(`/${(await params).area.join('/')}`);
   if (!screen || screen === 'dataset') notFound();
+
+  if (isVercel()) {
+    const url = hostedWorkspace(workspacePaths[screen]);
+    if (url) redirect(url);
+    return <main className="login-layout"><section className="login-card" aria-labelledby="workspace-title">
+      <h1 id="workspace-title">Campus workspace</h1>
+      <p>Reporting, sign-in, and pickup require the campus workspace server.</p>
+      <Link href={workspacePaths.dataset} className="button button-primary">Browse the data library</Link>
+    </section></main>;
+  }
 
   const user = sessionUser(await headers());
   if (screen === 'signin') {
