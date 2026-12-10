@@ -30,6 +30,12 @@ try {
   await checkVisible(page.getByRole('heading', { name: /Lost something.*on campus/i }));
   await page.screenshot({ path: 'test-results/landing-desktop.png', fullPage: true, animations: 'disabled' });
   await page.locator('main').getByRole('link', { name: 'Open the demo' }).click();
+  await page.waitForURL('**/sign-in');
+  await checkVisible(page.getByRole('heading', { name: 'Choose a demo role' }));
+  for (const role of ['Student', 'Finder', 'Desk staff']) {
+    await checkVisible(page.getByRole('button', { name: role, exact: true }));
+  }
+  await page.getByRole('button', { name: 'Student', exact: true }).click();
   await page.waitForURL('**/dashboard');
   await checkVisible(page.getByRole('heading', { name: 'Dashboard', exact: true }));
   await eventually(async () => {
@@ -50,15 +56,23 @@ try {
     page.waitForEvent('download'), page.getByRole('link', { name: 'Download filtered CSV' }).click(),
   ]);
   assert.equal(download.suggestedFilename(), 'delhi-metro-found-items.csv');
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Open the demo' }).click();
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Open workspace' }).click();
   await page.waitForURL('**/dashboard');
 
   const staffContext = await browser.newContext();
-  const staffLogin = await staffContext.request.post(`${server.url}/api/session/demo`, { data: { role: 'staff' } });
-  assert.equal(staffLogin.status(), 200);
   const staffMonitor = await staffContext.newPage();
   await staffMonitor.goto(`${server.url}/desk/claims`);
+  assert.equal(new URL(staffMonitor.url()).searchParams.get('next'), '/desk/claims');
+  await staffMonitor.getByRole('button', { name: 'Desk staff', exact: true }).click();
+  await staffMonitor.waitForURL('**/desk/claims');
   await checkVisible(staffMonitor.getByRole('heading', { name: 'Claims', exact: true }));
+
+  const finderPage = await browser.newPage();
+  await finderPage.goto(`${server.url}/handoffs`);
+  await finderPage.getByRole('button', { name: 'Finder', exact: true }).click();
+  await finderPage.waitForURL('**/handoffs');
+  await checkVisible(finderPage.getByRole('heading', { name: 'My handoffs', exact: true }));
+  await finderPage.close();
 
   const mobile = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, permissions: ['camera'] });
   const phone = await mobile.newPage();
@@ -66,6 +80,7 @@ try {
   await phone.goto(server.url);
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'The mobile landing page overflows horizontally.');
   await phone.locator('main').getByRole('link', { name: 'Open the demo' }).click();
+  await phone.getByRole('button', { name: 'Student', exact: true }).click();
   await checkVisible(phone.getByRole('heading', { name: 'Dashboard', exact: true }));
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'The phone view overflows horizontally.');
   await checkVisible(phone.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Data library' }));

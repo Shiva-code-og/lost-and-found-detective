@@ -64,15 +64,10 @@ export function Workspace() {
 
   const bootstrap = useCallback(async () => {
     setError('');
+    locked.current = false;
     try {
-      const initial = await api<Dashboard>('state');
-      if (initial.demo && !initial.user && currentScreen.current !== 'signin' && window.sessionStorage.getItem('campus.signed-out') !== '1') {
-        await api('session/demo', post({ role: 'student' }));
-      }
-      locked.current = false;
       await refresh();
     } catch (failure) {
-      locked.current = false;
       setError(errorText(failure));
     }
   }, [refresh]);
@@ -145,16 +140,15 @@ export function Workspace() {
   }, [screen, refresh]);
 
   const hasState = state !== null;
-  const demo = state?.demo;
   useEffect(() => {
     if (!hasState || switching) return;
     if (role && !canAccessWorkspace(role, screen)) {
       const next = screen === 'signin' ? new URLSearchParams(window.location.search).get('next') : null;
       router.replace(afterSignIn(role, next));
-    } else if (!role && !demo && screen !== 'signin') {
+    } else if (!role && screen !== 'signin') {
       router.replace(signInPath(screen));
     }
-  }, [demo, hasState, role, router, screen, switching]);
+  }, [hasState, role, router, screen, switching]);
 
   useEffect(() => {
     if (!banner) return;
@@ -180,13 +174,11 @@ export function Workspace() {
     try {
       if (action === 'logout') {
         await api('session/logout', post());
-        if (demo) window.sessionStorage.setItem('campus.signed-out', '1');
         if (firebase) await import('./firebase-client.ts').then(({ logoutGoogle }) => logoutGoogle(firebase)).catch(() => {});
         window.location.replace(workspacePaths.signin);
         return;
       }
       const account = await api<User>(`session/${action}`, post(payload));
-      if (demo) window.sessionStorage.removeItem('campus.signed-out');
       const next = screen === 'signin' ? new URLSearchParams(window.location.search).get('next') : null;
       window.location.replace(afterSignIn(account.role, next));
     } catch (failure) {
@@ -289,10 +281,10 @@ function SignIn({ demo, config, error, working, login, google, demoLogin }: { de
   return <div className="landing signin-site">
     <header className="landing-bar"><Link href="/" className="brand-button" aria-label="Lost and Found Detective home"><Brand /></Link><Link className="landing-text-link public-data-link" href={workspacePaths.dataset}>Data library</Link></header>
     <main className="signin-frame landing-main"><section className="signin-form" aria-labelledby="signin-title">
-      <div><h1 id="signin-title">Sign in</h1><p>{config.firebase ? 'Use your Google account to report an item or open your campus workspace.' : 'Open your campus lost and found workspace.'}</p></div>
+      <div><h1 id="signin-title">{demo ? 'Choose a demo role' : 'Sign in'}</h1><p>{demo ? 'Try the campus workflow with sample reports.' : config.firebase ? 'Use your Google account to open your campus workspace.' : 'Open your campus lost and found workspace.'}</p></div>
     {config.firebase && <button type="button" className="button button-outline google-button" disabled={working} onClick={google}><img src="/google-signin.svg" width="18" height="18" alt="" />{working ? 'Signing in…' : 'Continue with Google'}</button>}
     {config.firebase?.emulator && <p className="field-help">Local sign-in testing is active.</p>}
-    {config.passwordLogin && <form className="form-stack" onSubmit={submit}><label className="field">Email<input type="email" name="email" autoComplete="username" required /></label>
+    {!demo && config.passwordLogin && <form className="form-stack" onSubmit={submit}><label className="field">Email<input type="email" name="email" autoComplete="username" required /></label>
       <label className="field">Password<input type="password" name="password" autoComplete="current-password" required /></label>
       <button type="submit" disabled={working} className="button button-primary">{working ? 'Signing in…' : 'Sign in'}</button></form>}
     <ErrorNote message={error} />
