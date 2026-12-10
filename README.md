@@ -80,6 +80,8 @@ Use `npx playwright install chromium` if Chromium is unavailable. On a Windows d
 
 Vercel can serve the public home page and Data library. Reports, Google sign-in, private uploads, and the matching worker run on a persistent Node host. Set `CAMPUS_WORKSPACE_URL` in Vercel to that host's HTTPS origin. The hosted site will then send workspace visitors there. Use the workspace origin in `APP_ORIGIN` on the Node host and authorize it in Firebase Authentication.
 
+For a temporary judging link, run the Docker image in demo mode with a fresh `/data` volume, set `APP_ORIGIN` to the public HTTPS address, and share its `/sign-in` page. Set `POLL_UPDATES=1` when the proxy does not support server-sent events. Share only the demo instance and keep the server and proxy running throughout judging.
+
 Copy `.env.example` to `.env` for local configuration. `npm start` runs the production build in live mode and defaults to `data/live`. Set `DATA_DIR` to persistent storage. Keep the SQLite files, private uploads, model cache, and generated application secret on the same persistent volume. Set `APP_ORIGIN` to the externally visible HTTPS URL when serving behind a reverse proxy. The application then sets secure cookies and validates browser mutation origins against that URL.
 
 Google users can sign in directly and receive the roles listed above. For an installation using local password accounts, enable `CAMPUS_PASSWORD_LOGIN=1`, set `ACCOUNT_PASSWORD` in the environment, and run the account command with the same live `DATA_DIR` as the server:

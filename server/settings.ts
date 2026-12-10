@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 
 export const demoMode = () => process.env['DEMO_MODE'] === '1';
 export const isVercel = () => process.env['VERCEL'] === '1' || Boolean(process.env['VERCEL_REGION']);
+export const pollUpdates = () => process.env['POLL_UPDATES'] === '1';
 
 export function hostedWorkspace(path: string) {
   const value = process.env['CAMPUS_WORKSPACE_URL'];

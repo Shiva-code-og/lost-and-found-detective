@@ -82,6 +82,7 @@ export function Workspace() {
   const userId = state?.user?.id;
   const role = state?.user?.role;
   const firebaseUid = state?.user?.firebaseUid;
+  const pollUpdates = state?.config.pollUpdates;
   const firebaseSettings = JSON.stringify(state?.config.firebase || null);
   useEffect(() => {
     if (!userId) return;
@@ -104,13 +105,15 @@ export function Workspace() {
         void refresh().catch(() => {});
       }, 70);
     };
-    const events = new EventSource('/api/live');
-    events.onopen = () => { connected = true; setLive(true); };
-    events.onerror = () => { connected = false; setLive(cloudConnected); };
-    events.addEventListener('revision', (message: MessageEvent<string>) => {
-      const change = JSON.parse(message.data) as { revision: number; engine: string };
-      sync(change.revision, change.engine);
-    });
+    const events = pollUpdates ? null : new EventSource('/api/live');
+    if (events) {
+      events.onopen = () => { connected = true; setLive(true); };
+      events.onerror = () => { connected = false; setLive(cloudConnected); };
+      events.addEventListener('revision', (message: MessageEvent<string>) => {
+        const change = JSON.parse(message.data) as { revision: number; engine: string };
+        sync(change.revision, change.engine);
+      });
+    }
     if (config && firebaseUid) {
       void import('./firebase-client.ts').then(({ watchFirestore }) => {
         if (stopped) return;
@@ -122,13 +125,14 @@ export function Workspace() {
     const fallback = window.setInterval(() => {
       if (!connected) {
         setLiveVersion((value) => value + 1);
-        void refresh().catch(() => {});
+        void refresh().then(() => { if (pollUpdates && !stopped) setLive(true); })
+          .catch(() => { if (pollUpdates && !stopped) setLive(false); });
       }
     }, 5000);
     return () => {
-      stopped = true; events.close(); stopCloud?.(); window.clearTimeout(queued); window.clearInterval(fallback); setLive(false);
+      stopped = true; events?.close(); stopCloud?.(); window.clearTimeout(queued); window.clearInterval(fallback); setLive(false);
     };
-  }, [userId, firebaseUid, firebaseSettings, refresh]);
+  }, [userId, firebaseUid, firebaseSettings, pollUpdates, refresh]);
 
   useEffect(() => {
     if (firebaseSettings !== 'null') void import('./firebase-client.ts');
@@ -241,7 +245,7 @@ export function Workspace() {
         <Link href="/" className="brand-button" aria-label="Lost and Found Detective home"><Brand /></Link>
         <nav className="workspace-links" aria-label="Workspace">{navItems()}</nav>
         <div className="top-tools">
-          <span className="connection-pill" title={live ? 'Updates are connected' : 'Connecting to live updates'}><i className={`status-dot${live ? '' : ' warming'}`} />{live ? 'Live' : 'Connecting'}</span>
+          <span className="connection-pill" title={pollUpdates ? 'Checking for updates every 5 seconds' : live ? 'Updates are connected' : 'Connecting to live updates'}><i className={`status-dot${live ? '' : ' warming'}`} />{live ? pollUpdates ? 'Auto-refresh' : 'Live' : 'Connecting'}</span>
           {state.demo && <span className="demo-indicator"><i /> Demo mode</span>}
           <Link href={workspacePaths.notifications} className="icon-button bell-button" aria-label={`Open notifications${state.stats.unread ? ` (${state.stats.unread} unread)` : ''}`} aria-current={screen === 'notifications' ? 'page' : undefined} onClick={() => { setPanel(null); setMenu(false); }}><Bell size={20} />{state.stats.unread > 0 && <i />}</Link>
           <div className="role-menu" ref={menuRef}>
@@ -281,7 +285,7 @@ function SignIn({ demo, config, error, working, login, google, demoLogin }: { de
   return <div className="landing signin-site">
     <header className="landing-bar"><Link href="/" className="brand-button" aria-label="Lost and Found Detective home"><Brand /></Link><Link className="landing-text-link public-data-link" href={workspacePaths.dataset}>Data library</Link></header>
     <main className="signin-frame landing-main"><section className="signin-form" aria-labelledby="signin-title">
-      <div><h1 id="signin-title">{demo ? 'Choose a demo role' : 'Sign in'}</h1><p>{demo ? 'Try the campus workflow with sample reports.' : config.firebase ? 'Use your Google account to open your campus workspace.' : 'Open your campus lost and found workspace.'}</p></div>
+      <div><h1 id="signin-title">{demo ? 'Choose a demo role' : 'Sign in'}</h1><p>{demo ? 'Try the campus workflow with sample reports. Use fictional details and photos.' : config.firebase ? 'Use your Google account to open your campus workspace.' : 'Open your campus lost and found workspace.'}</p></div>
     {config.firebase && <button type="button" className="button button-outline google-button" disabled={working} onClick={google}><img src="/google-signin.svg" width="18" height="18" alt="" />{working ? 'Signing in…' : 'Continue with Google'}</button>}
     {config.firebase?.emulator && <p className="field-help">Local sign-in testing is active.</p>}
     {!demo && config.passwordLogin && <form className="form-stack" onSubmit={submit}><label className="field">Email<input type="email" name="email" autoComplete="username" required /></label>

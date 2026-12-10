@@ -5,7 +5,7 @@ import { confirmPickup, decideClaim, getClaimProof, reviewMatch, submitClaim } f
 import { dashboard, desk, finderHandoffs, markRead } from '../../../server/dashboard.ts';
 import { RequestError, requireValue } from '../../../server/errors.ts';
 import { checkIn, formBody, getPhoto, readBody, recentEvents, reportById, saveReport } from '../../../server/reports.ts';
-import { demoMode, isVercel } from '../../../server/settings.ts';
+import { demoMode, isVercel, pollUpdates } from '../../../server/settings.ts';
 import { appConfig } from '../../../server/firebase-config.ts';
 import { liveResponse } from '../../../server/live.ts';
 import { datasetCsv, datasetPage } from '../../../server/dataset.ts';
@@ -73,7 +73,9 @@ async function handle(request: Request, context: Context) {
     return photo(await readFile(resolve('demo/assets/amber-0.webp')), new URL(request.url).searchParams.has('download'));
   }
   requireValue(user, 401, 'Sign in to continue.');
-  if (method === 'GET' && route === 'live') return liveResponse(request, user);
+  if (method === 'GET' && route === 'live') {
+    return pollUpdates() ? new Response(null, { status: 204, headers: privateHeaders }) : liveResponse(request, user);
+  }
   if (method === 'GET' && route === 'finder/handoffs') return json(finderHandoffs(user));
 
   const [area, id, action] = path;

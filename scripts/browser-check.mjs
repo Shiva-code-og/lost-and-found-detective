@@ -38,6 +38,10 @@ try {
   await page.getByRole('button', { name: 'Student', exact: true }).click();
   await page.waitForURL('**/dashboard');
   await checkVisible(page.getByRole('heading', { name: 'Dashboard', exact: true }));
+  if (process.env.POLL_UPDATES === '1') {
+    await checkVisible(page.getByText('Auto-refresh', { exact: true }));
+    assert.equal((await page.request.get(`${server.url}/api/live`)).status(), 204);
+  }
   await eventually(async () => {
     const { engine } = await page.evaluate(() => fetch('/api/state').then((r) => r.json()));
     return engine.mode === 'pretrained' && !engine.waiting && !engine.running;

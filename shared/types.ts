@@ -2,7 +2,7 @@ import type { Building, Category, ImageMode, Kind, Question, Role } from './cata
 
 export type User = { id: string; name: string; email: string; role: Role; firebaseUid?: string };
 export type FirebaseWeb = { apiKey: string; appId: string; projectId: string; authDomain: string; emulator?: { auth: string; firestore: string } };
-export type AppConfig = { firebase: FirebaseWeb | null; passwordLogin: boolean };
+export type AppConfig = { firebase: FirebaseWeb | null; passwordLogin: boolean; pollUpdates: boolean };
 export type DatasetRow = { id: string; kind: 'lost' | 'found'; title: string; category: string; location: string; occurredAt: string; description?: string };
 export type PublicDataset = {
   id: string; title: string; publisher: string; source: string; license: string; licenseUrl: string;

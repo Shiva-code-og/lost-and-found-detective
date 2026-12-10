@@ -1,5 +1,5 @@
 import type { AppConfig, FirebaseWeb } from '../shared/types.ts';
-import { demoMode } from './settings.ts';
+import { demoMode, pollUpdates } from './settings.ts';
 
 export function firebaseConfig(): FirebaseWeb | null {
   const projectId = process.env['FIREBASE_PROJECT_ID'];
@@ -16,7 +16,7 @@ export function firebaseConfig(): FirebaseWeb | null {
 
 export function appConfig(): AppConfig {
   const firebase = demoMode() ? null : firebaseConfig();
-  return { firebase, passwordLogin: !firebase || process.env['CAMPUS_PASSWORD_LOGIN'] === '1' };
+  return { firebase, passwordLogin: !firebase || process.env['CAMPUS_PASSWORD_LOGIN'] === '1', pollUpdates: pollUpdates() };
 }
 
 export function validateFirebase() {
