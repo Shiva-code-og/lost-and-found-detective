@@ -1,32 +1,23 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { currentPair, queueNotification, releaseExpired } from './claims.ts';
-import { enqueue, event, many, one, pairEvent, run, setSetting, transaction, type FeatureRow, type JobPayloads, type MatchRow, type ReportRow } from './db.ts';
+import { event, many, one, pairEvent, run, setSetting, type FeatureRow, type MatchRow, type ReportRow } from './db.ts';
 import { embed, loadEncoder, localFeatures, type Encoder } from './images.ts';
+import { completeJob, enqueue, failJob, takeJob, type Job, type JobLease, type JobPayloads } from './jobs.ts';
 import { photoPath, reportById } from './reports.ts';
 import { rankPair, type PhotoFeatures } from './scoring.ts';
 
-type Job = { id: number; kind: keyof JobPayloads; payload: string; attempts: number };
-const maxTries = 3;
-
 function failReport(job: Job) {
-  if (job.kind === 'intake' || job.kind === 'matching') {
-    const { reportId, revision } = JSON.parse(job.payload) as JobPayloads['intake'];
-    if (reportById(reportId)?.revision === revision) {
-      event(reportId, `failed:${job.kind}:${revision}`, 'processing-error', 'Automatic processing could not finish. Staff can review the report.');
-    }
+  if (job.kind !== 'intake' && job.kind !== 'matching') return;
+  let payload: Partial<JobPayloads['intake']> | null;
+  try {
+    payload = JSON.parse(job.payload);
+  } catch {
+    return;
   }
-}
-
-function nextJob() {
-  return transaction(() => {
-    const now = Date.now();
-    const expired = many<Job>(`UPDATE jobs SET state='dead',lease_until=NULL,error='Lease expired' WHERE state='running' AND lease_until<=? AND attempts>=? RETURNING *`, now, maxTries);
-    expired.forEach(failReport);
-    return one<Job>(`UPDATE jobs SET state='running',attempts=attempts+1,lease_until=? WHERE id=(
-      SELECT id FROM jobs WHERE ((state='ready' AND available_at<=?) OR (state='running' AND lease_until<=?)) AND attempts<?
-      ORDER BY (kind='expiry') DESC,available_at,id LIMIT 1
-    ) RETURNING id,kind,payload,attempts`, now + 45_000, now, now, maxTries);
-  });
+  const { reportId, revision } = payload ?? {};
+  if (typeof reportId === 'string' && typeof revision === 'number' && reportById(reportId)?.revision === revision) {
+    event(reportId, `failed:${job.kind}:${revision}`, 'processing-error', 'Automatic processing could not finish. Staff can review the report.');
+  }
 }
 
 function readyReport(reportId: string, revision: number) {
@@ -34,9 +25,9 @@ function readyReport(reportId: string, revision: number) {
   return row?.revision === revision && row.state === 'open' ? row : undefined;
 }
 
-async function intake({ reportId, revision }: JobPayloads['intake'], encoder: Encoder | null, jobId: number) {
+async function intake({ reportId, revision }: JobPayloads['intake'], encoder: Encoder | null, job: JobLease) {
   const report = readyReport(reportId, revision);
-  if (!report) return finish(jobId);
+  if (!report) return completeJob(job);
   let local: string | null = null;
   let embedding: string | null = null;
   if (report.photo_key) {
@@ -52,7 +43,7 @@ async function intake({ reportId, revision }: JobPayloads['intake'], encoder: En
       }
     }
   }
-  transaction(() => {
+  completeJob(job, () => {
     if (readyReport(reportId, revision)) {
       run(`INSERT INTO features VALUES (?,?,?,?,?) ON CONFLICT(report_id) DO UPDATE SET
         revision=excluded.revision,photo_key=excluded.photo_key,local=excluded.local,embedding=excluded.embedding`,
@@ -61,7 +52,6 @@ async function intake({ reportId, revision }: JobPayloads['intake'], encoder: En
       event(reportId, `intake:${revision}`, 'intake', summary);
       enqueue('matching', `matching:${reportId}:${revision}`, { reportId, revision });
     }
-    finish(jobId);
   });
 }
 
@@ -110,22 +100,18 @@ function notify({ matchId, lostRevision, foundRevision }: JobPayloads['notificat
   if (result.changes) pairEvent(pair.match, `notification:${matchId}`, 'notification', 'A private match notification was sent', now);
 }
 
-function finish(id: number) {
-  run(`UPDATE jobs SET state='done',lease_until=NULL,error=NULL WHERE id=?`, id);
-}
-
-async function handle(job: Job, encoder: Encoder | null) {
+async function handle(job: JobLease, encoder: Encoder | null) {
   const payload: unknown = JSON.parse(job.payload);
-  if (job.kind === 'intake') return intake(payload as JobPayloads['intake'], encoder, job.id);
-  transaction(() => {
-    if (job.kind === 'matching') matching(payload as JobPayloads['matching'], Boolean(encoder));
-    if (job.kind === 'notification') notify(payload as JobPayloads['notification']);
-    if (job.kind === 'expiry') {
+  switch (job.kind) {
+    case 'intake': return intake(payload as JobPayloads['intake'], encoder, job);
+    case 'matching': return completeJob(job, () => matching(payload as JobPayloads['matching'], Boolean(encoder)));
+    case 'notification': return completeJob(job, () => notify(payload as JobPayloads['notification']));
+    case 'expiry': {
       const { claimId, expiresAt } = payload as JobPayloads['expiry'];
-      releaseExpired(claimId, expiresAt);
+      return completeJob(job, () => releaseExpired(claimId, expiresAt));
     }
-    finish(job.id);
-  });
+    default: throw new Error('Unknown job kind.');
+  }
 }
 
 async function work() {
@@ -133,7 +119,7 @@ async function work() {
   setSetting('engine_mode', encoder ? 'pretrained' : 'local');
   console.log(`[worker] Intake, matching, and notifications online · ${encoder ? 'MobileNetV2 (CPU)' : 'local visual features'}`);
   for (;;) {
-    const job = nextJob();
+    const job = takeJob(failReport);
     if (!job) {
       await delay(380);
       continue;
@@ -141,13 +127,8 @@ async function work() {
     try {
       await handle(job, encoder);
     } catch (error) {
-      const dead = job.attempts >= maxTries;
       console.warn(`[worker] ${job.kind} job ${job.id}, attempt ${job.attempts} failed.`, error instanceof Error ? error.message : '');
-      transaction(() => {
-        run(`UPDATE jobs SET state=?,lease_until=NULL,available_at=?,error=? WHERE id=?`,
-          dead ? 'dead' : 'ready', Date.now() + 800 * 2 ** job.attempts, 'Processing failed', job.id);
-        if (dead) failReport(job);
-      });
+      failJob(job, failReport);
     }
     await delay(6);
   }

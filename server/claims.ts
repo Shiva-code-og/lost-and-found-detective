@@ -2,8 +2,9 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { questions } from '../shared/catalog.ts';
 import type { ClaimEvidence, ClaimSummary, User } from '../shared/types.ts';
-import { enqueue, many, one, pairEvent, run, transaction, type ClaimRow, type MatchRow, type ReportRow } from './db.ts';
+import { many, one, pairEvent, run, transaction, type ClaimRow, type MatchRow, type ReportRow } from './db.ts';
 import { RequestError, requireValue, stringField } from './errors.ts';
+import { enqueue, requeueNotification } from './jobs.ts';
 import { photoPath, reportById, retirePhoto, writePhoto } from './reports.ts';
 import { normalizeAnswer } from './scoring.ts';
 import { appSecret, pickupTtl } from './settings.ts';
@@ -54,8 +55,12 @@ export async function getClaimProof(id: string, evidenceId: string) {
   }
 }
 
+function countEvidence(id: string) {
+  return one<{ total: number }>('SELECT count(*) AS total FROM evidence WHERE claim_id=?', id)?.total ?? 0;
+}
+
 export function claimSummary(claim: ClaimRow): ClaimSummary {
-  const attempts = one<{ total: number }>('SELECT count(*) AS total FROM evidence WHERE claim_id=?', claim.id)?.total || 0;
+  const attempts = countEvidence(claim.id);
   return {
     id: claim.id, state: claim.state, attempts, updatedAt: claim.updated_at, expiresAt: claim.expires_at,
     code: claim.state === 'approved' && claim.nonce && claim.expires_at && claim.expires_at > Date.now() ? pickupCode(claim) : null,
@@ -69,7 +74,7 @@ function claimTarget(user: User, matchId: string) {
     && (pair.match.band === 'strong' || pair.match.review === 'contact'), 404, 'This match is no longer available.');
   const existing = one<ClaimRow>('SELECT * FROM claims WHERE claimant_id=? AND found_id=?', user.id, pair.found.id);
   requireValue(!existing || (existing.match_id === pair.match.id && existing.state === 'in_review'), 409, 'Staff already have a decision or claim on file for this item.');
-  const tries = existing ? claimEvidence(existing.id).length : 0;
+  const tries = existing ? countEvidence(existing.id) : 0;
   requireValue(tries < maxAttempts, 429, 'You’ve used all three attempts. Desk staff will review the evidence on file.');
   return { pair, existing, tries };
 }
@@ -127,8 +132,7 @@ export function queueNotification(match: MatchRow, staff = false) {
   if (one('SELECT id FROM notifications WHERE match_id=?', id)) return;
   const key = `notification:${id}:${lostRevision}:${foundRevision}${staff ? ':desk' : ''}`;
   enqueue('notification', key, { matchId: id, lostRevision, foundRevision });
-  run(`UPDATE jobs SET state='ready',attempts=0,available_at=?,error=NULL WHERE key=? AND state='done'`, Date.now(), key);
-  if (staff) run(`UPDATE jobs SET state='ready',attempts=0,available_at=?,error=NULL WHERE key=? AND state='dead'`, Date.now(), key);
+  requeueNotification(key, staff);
 }
 
 export function decideClaim(user: User, id: string, decision: unknown, input: { reason?: unknown; method?: unknown; evidenceChecked?: unknown }) {

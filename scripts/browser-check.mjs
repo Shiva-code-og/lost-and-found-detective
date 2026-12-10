@@ -78,6 +78,13 @@ try {
   await checkVisible(phoneDialog.getByRole('img', { name: 'Attached item' }));
   await phoneDialog.getByRole('button', { name: 'Retake photo' }).click();
   await checkVisible(phoneDialog.getByLabel('Camera preview'));
+  const closeCamera = phoneDialog.getByRole('button', { name: 'Close camera' });
+  const retakePhoto = phoneDialog.getByRole('button', { name: 'Retake photo' });
+  await eventually(() => closeCamera.evaluate((button) => document.activeElement === button));
+  await phone.keyboard.press('Escape');
+  await eventually(() => retakePhoto.evaluate((button) => document.activeElement === button));
+  await phone.keyboard.press('Enter');
+  await checkVisible(phoneDialog.getByLabel('Camera preview'));
   await eventually(() => phoneDialog.getByRole('button', { name: 'Capture photo' }).evaluate((button) => {
     const footer = button.closest('dialog').querySelector('.dialog-actions').getBoundingClientRect();
     return !button.disabled && button.getBoundingClientRect().bottom <= footer.top;
@@ -85,6 +92,7 @@ try {
   await phone.screenshot({ path: 'test-results/camera-mobile.png' });
   await phoneDialog.getByRole('button', { name: 'Capture photo' }).click();
   await checkVisible(phoneDialog.getByText('camera-photo.jpg'));
+  await eventually(() => retakePhoto.evaluate((button) => document.activeElement === button));
   assert.ok(await phoneDialog.getByLabel('Camera preview').evaluate((video) => video.srcObject === null), 'The camera stream is still attached after capture.');
   assert.ok(await phoneDialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1), 'The phone form overflows horizontally.');
   await phone.screenshot({ path: 'test-results/report-mobile.png' });

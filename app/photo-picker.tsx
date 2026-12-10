@@ -12,6 +12,9 @@ export function PhotoPicker({ file, existing, disabled, onChange, alt = 'Attache
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const cameraBox = useRef<HTMLDivElement>(null);
+  const cameraTrigger = useRef<HTMLButtonElement>(null);
+  const cameraClose = useRef<HTMLButtonElement>(null);
+  const restoreCameraFocus = useRef(false);
   const stream = useRef<MediaStream | null>(null);
   const request = useRef(0);
   const nativeCamera = useRef<HTMLInputElement>(null);
@@ -19,6 +22,7 @@ export function PhotoPicker({ file, existing, disabled, onChange, alt = 'Attache
   const [preview, setPreview] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const cameraActive = phase !== 'idle';
 
   useEffect(() => {
     if (!file) { setPreview(null); return; }
@@ -35,6 +39,14 @@ export function PhotoPicker({ file, existing, disabled, onChange, alt = 'Attache
   useEffect(() => {
     if (phase === 'preview' && ready) cameraBox.current?.scrollIntoView({ block: 'nearest' });
   }, [phase, ready]);
+
+  useEffect(() => {
+    if (cameraActive) cameraClose.current?.focus();
+    else if (restoreCameraFocus.current) {
+      restoreCameraFocus.current = false;
+      cameraTrigger.current?.focus();
+    }
+  }, [cameraActive]);
 
   function stop() {
     request.current++;
@@ -61,6 +73,7 @@ export function PhotoPicker({ file, existing, disabled, onChange, alt = 'Attache
       return;
     }
     const id = ++request.current;
+    restoreCameraFocus.current = true;
     setPhase('requesting');
     try {
       const started = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
@@ -99,16 +112,20 @@ export function PhotoPicker({ file, existing, disabled, onChange, alt = 'Attache
   return <div className="photo-picker">
     {photo && phase === 'idle' && <div className="upload-preview"><img src={photo} alt={alt} /><div><strong>{file?.name || 'Current photo'}</strong><span>Photo attached</span></div>
       <button type="button" className="icon-button" aria-label="Remove photo" disabled={disabled} onClick={() => onChange(null)}><X size={17} /></button></div>}
-    <div className="photo-actions" hidden={phase !== 'idle'}>
+    <div className="photo-actions" hidden={cameraActive}>
       <label className="upload-zone"><ImagePlus size={21} /><span><strong>{photo ? 'Replace photo' : 'Upload a photo'}</strong><small>JPEG, PNG, or WebP · up to 5 MB</small></span>
         <input aria-label="Attach a photo" type="file" accept={formats} disabled={disabled} onChange={(event) => { useFile(event.target.files?.[0]); event.target.value = ''; }} /></label>
-      <button type="button" className="button button-outline" disabled={disabled} onClick={() => void openCamera()}><Camera size={17} />{photo ? 'Retake photo' : 'Take a photo'}</button>
+      <button ref={cameraTrigger} type="button" className="button button-outline" disabled={disabled} onClick={() => void openCamera()}><Camera size={17} />{photo ? 'Retake photo' : 'Take a photo'}</button>
     </div>
     <input ref={nativeCamera} type="file" accept={formats} capture="environment" hidden onChange={(event) => { useFile(event.target.files?.[0]); event.target.value = ''; }} />
-    <div className="camera-box" ref={cameraBox} hidden={phase === 'idle'}>
+    <div className="camera-box" ref={cameraBox} hidden={!cameraActive} onKeyDown={(event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      stop();
+    }}>
       <video ref={video} autoPlay muted playsInline aria-label="Camera preview" hidden={phase !== 'preview'} onCanPlay={() => setReady(true)} />
       {phase === 'requesting' && <p role="status">Waiting for camera permission…</p>}
-      <div className="camera-controls"><button type="button" className="button button-outline button-small" onClick={stop}>Close camera</button>
+      <div className="camera-controls"><button ref={cameraClose} type="button" className="button button-outline button-small" onClick={stop}>Close camera</button>
         {phase === 'preview' && <button type="button" className="button button-primary button-small" disabled={!ready || disabled} onClick={capture}><Camera size={16} />Capture photo</button>}</div>
     </div>
     <ErrorNote message={error} />

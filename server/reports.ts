@@ -4,8 +4,9 @@ import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { buildings, categories, photoLimit, questions, type Category, type Kind, type Question } from '../shared/catalog.ts';
 import type { CaseEvent, Report, User } from '../shared/types.ts';
-import { enqueue, event, many, one, run, transaction, type ReportRow } from './db.ts';
+import { event, many, one, run, transaction, type ReportRow } from './db.ts';
 import { RequestError, requireValue, stringField } from './errors.ts';
+import { enqueue } from './jobs.ts';
 import { uploadsDir } from './settings.ts';
 
 export function photoPath(key: string) {

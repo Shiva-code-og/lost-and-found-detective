@@ -174,14 +174,3 @@ export function pairEvent(pair: { lost_id: string; found_id: string }, key: stri
   event(pair.lost_id, key, type, summary, at);
   event(pair.found_id, key, type, summary, at);
 }
-
-export type JobPayloads = {
-  intake: { reportId: string; revision: number };
-  matching: { reportId: string; revision: number };
-  notification: { matchId: string; lostRevision: number; foundRevision: number };
-  expiry: { claimId: string; expiresAt: number };
-};
-
-export function enqueue<K extends keyof JobPayloads>(kind: K, key: string, payload: JobPayloads[K], availableAt = Date.now()) {
-  run('INSERT OR IGNORE INTO jobs (key,kind,payload,available_at) VALUES (?,?,?,?)', key, kind, JSON.stringify(payload), availableAt);
-}

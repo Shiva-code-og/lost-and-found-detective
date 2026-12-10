@@ -4,7 +4,8 @@ import { resolve } from 'node:path';
 import { roleAccounts, type Building, type Category, type Question, type Role } from '../shared/catalog.ts';
 import type { SampleReport } from '../shared/types.ts';
 import { passwordHash } from './auth.ts';
-import { enqueue, event, run, setting, setSetting, transaction } from './db.ts';
+import { event, run, setting, setSetting, transaction } from './db.ts';
+import { enqueue } from './jobs.ts';
 import { photoPath } from './reports.ts';
 import { demoMode } from './settings.ts';
 
