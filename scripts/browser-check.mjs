@@ -13,7 +13,7 @@ const errors = [];
 
 const checkVisible = async (target) => target.waitFor({ state: 'visible', timeout: 12_000 });
 async function switchRole(role) {
-  const switcher = page.getByRole('button', { name: 'Switch demo role' });
+  const switcher = page.getByRole('button', { name: 'Switch role' });
   await switcher.click();
   await page.locator('.role-options').getByRole('button', { name: role, exact: true }).click();
   const heading = { 'Desk staff': 'Desk dashboard', Student: 'Dashboard', Finder: 'Finder dashboard' }[role];
@@ -29,9 +29,9 @@ try {
   await page.goto(server.url);
   await checkVisible(page.getByRole('heading', { name: /Lost something.*on campus/i }));
   await page.screenshot({ path: 'test-results/landing-desktop.png', fullPage: true, animations: 'disabled' });
-  await page.locator('main').getByRole('link', { name: 'Open the demo' }).click();
+  await page.locator('main').getByRole('link', { name: 'Open workspace' }).click();
   await page.waitForURL('**/sign-in');
-  await checkVisible(page.getByRole('heading', { name: 'Choose a demo role' }));
+  await checkVisible(page.getByRole('heading', { name: 'Choose a role' }));
   for (const role of ['Student', 'Finder', 'Desk staff']) {
     await checkVisible(page.getByRole('button', { name: role, exact: true }));
   }
@@ -83,7 +83,7 @@ try {
   phone.on('pageerror', (error) => errors.push(error.message));
   await phone.goto(server.url);
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'The mobile landing page overflows horizontally.');
-  await phone.locator('main').getByRole('link', { name: 'Open the demo' }).click();
+  await phone.locator('main').getByRole('link', { name: 'Open workspace' }).click();
   await phone.getByRole('button', { name: 'Student', exact: true }).click();
   await checkVisible(phone.getByRole('heading', { name: 'Dashboard', exact: true }));
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'The phone view overflows horizontally.');
@@ -93,7 +93,7 @@ try {
   await phone.getByRole('button', { name: 'Report a lost item' }).click();
   await checkVisible(phone.getByRole('dialog', { name: 'Report a lost item' }));
   const phoneDialog = phone.getByRole('dialog');
-  await phoneDialog.getByRole('button', { name: 'Use sample report' }).click();
+  await phoneDialog.getByRole('button', { name: 'Use example report' }).click();
   await checkVisible(phoneDialog.getByRole('img', { name: 'Attached item' }));
   await phoneDialog.getByRole('button', { name: 'Retake photo' }).click();
   await checkVisible(phoneDialog.getByLabel('Camera preview'));
@@ -128,7 +128,7 @@ try {
   await mobile.close();
 
   await page.getByRole('button', { name: 'Report a lost item' }).click();
-  await page.getByRole('button', { name: 'Use sample report' }).click();
+  await page.getByRole('button', { name: 'Use example report' }).click();
   await checkVisible(page.getByRole('img', { name: 'Attached item' }));
   assert.equal(await page.getByLabel('Item name').inputValue(), title);
   await page.getByRole('button', { name: 'Submit report' }).click();

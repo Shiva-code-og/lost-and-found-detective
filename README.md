@@ -24,7 +24,7 @@ Open [http://localhost:3000](http://localhost:3000) and choose **Sign in with Go
 
 Use comma-separated email addresses in the server configuration and restart after a role change. Staff assignments take precedence. The server verifies the session on private page requests and redirects people to the pages their account can use. The API independently enforces role permissions and report ownership. Signed-in visitors see their own notifications at `/notifications`. The public **Data library** is available at `/open-data`.
 
-Run `npm run demo` to practice with sample reports. Choose **Open the demo**, then select **Student**, **Finder**, or **Desk staff**. To try another role, use **Switch demo role** in the workspace header. To run the demo beside live Google sign-in, start it in a separate PowerShell window and open [the demo role picker](http://127.0.0.1:3001/sign-in). The numeric loopback host keeps demo cookies separate from the live site on `localhost`.
+Run `npm run demo` to practice with example reports. Choose **Open workspace**, then select **Student**, **Finder**, or **Desk staff**. To try another role, use **Switch role** in the workspace header. To run this instance beside live Google sign-in, start it in a separate PowerShell window and open [the role picker](http://127.0.0.1:3001/sign-in). The numeric loopback host keeps these sessions separate from the live site on `localhost`.
 
 ```powershell
 $env:PORT = '3001'

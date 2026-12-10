@@ -11,7 +11,7 @@ export async function publicWorkspaceEntry() {
   if (isVercel()) return { entry: hostedWorkspace(workspacePaths.signin) ?? workspacePaths.signin, action: 'Open workspace' };
   const user = sessionUser(await headers());
   if (user) return { entry: workspacePaths[workspaceHome(user.role)], action: 'Open workspace' };
-  const action = demoMode() ? 'Open the demo' : appConfig().firebase ? 'Sign in with Google' : 'Sign in';
+  const action = demoMode() ? 'Open workspace' : appConfig().firebase ? 'Sign in with Google' : 'Sign in';
   return { entry: workspacePaths.signin, action };
 }
 

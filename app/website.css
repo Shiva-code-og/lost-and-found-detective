@@ -8,10 +8,8 @@
 .nav-item:hover, .nav-item.nav-active { background: var(--brand-soft); color: var(--brand-dark); }
 .nav-item.nav-active { font-weight: 790; }
 .top-tools { display: flex; align-items: center; gap: 9px; }
-.connection-pill, .demo-indicator { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; font-weight: 750; }
+.connection-pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; font-weight: 750; }
 .connection-pill { color: var(--muted); padding: 0 4px; }
-.demo-indicator { padding: 5px 8px; border-radius: 6px; color: var(--gold-text); background: var(--gold-soft); font-size: 10px; }
-.demo-indicator i { width: 6px; height: 6px; border-radius: 50%; background: #a76929; }
 .bell-button { position: relative; }
 .bell-button i { position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border: 2px solid var(--white); border-radius: 50%; background: #429766; }
 .bell-button[aria-current='page'] { background: var(--brand-soft); color: var(--brand-dark); }
@@ -173,8 +171,7 @@ article.desk-row:last-child { border-bottom: 0; }
 .signin-form .field-help, .signin-form .error-note { font-size: 13px; }
 .signin-form .error-note { color: #8c3d31; }
 .google-button { min-height: 47px; }
-.demo-login { display: grid; gap: 8px; padding-top: 11px; border-top: 1px solid var(--line); color: var(--brand); font-size: 13px; }
-.demo-login > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.role-chooser { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .page-enter, .public-copy, .public-art img { animation: page-enter .28s ease-out; }
 .public-art img { animation-name: photo-enter; animation-duration: .55s; }
@@ -216,7 +213,6 @@ article.desk-row:last-child { border-bottom: 0; }
   .brand-words > span { font-size: 9px; }
   .top-tools { gap: 4px; }
   .connection-pill { gap: 0; font-size: 0; }
-  .workspace-bar .demo-indicator { display: none; }
   .bell-button { width: 36px; height: 36px; }
   .role-button { min-height: 36px; gap: 4px; padding-right: 4px; }
   .role-button .avatar { width: 25px; height: 25px; flex-basis: 25px; }

@@ -77,7 +77,7 @@ export function ReportForm({ kind: initialKind, edit, sample, onClose, onSave }:
     setWorking('sample'); setError('');
     try {
       const response = await fetch(sample.photo);
-      if (!response.ok) throw new Error('The sample photo could not be loaded.');
+      if (!response.ok) throw new Error('The example photo could not be loaded.');
       const photo = await response.blob();
       setValues({ title: sample.title, description: sample.description, category: sample.category, building: sample.building, date: localInput(sample.occurredAt) });
       setFile(new File([photo], 'amber-trailmark-bottle.webp', { type: 'image/webp' }));
@@ -104,8 +104,8 @@ export function ReportForm({ kind: initialKind, edit, sample, onClose, onSave }:
   return <Dialog title={edit ? 'Edit report' : kind === 'lost' ? 'Report a lost item' : 'Report a found item'} onClose={onClose}>
     <form onSubmit={submit} className="form-stack">
       {!edit && <div className="segmented report-kind" aria-label="Report type"><button type="button" aria-pressed={kind === 'lost'} onClick={() => setKind('lost')}>Lost item</button><button type="button" aria-pressed={kind === 'found'} onClick={() => setKind('found')}>Found item</button></div>}
-      {!edit && kind === 'lost' && sample && <div className="sample-box"><Sparkles size={20} /><div><strong>Try the demo sample</strong><span>Fill in a fictional report and attach its photo.</span></div>
-        <button type="button" className="button button-soft button-small" disabled={Boolean(working)} onClick={() => void loadSample()}>{working === 'sample' ? 'Loading…' : 'Use sample report'}</button></div>}
+      {!edit && kind === 'lost' && sample && <div className="sample-box"><Sparkles size={20} /><div><strong>Example report</strong><span>Fill in a report and attach an item photo.</span></div>
+        <button type="button" className="button button-soft button-small" disabled={Boolean(working)} onClick={() => void loadSample()}>{working === 'sample' ? 'Loading…' : 'Use example report'}</button></div>}
       <label className="field">Item name<input autoFocus name="title" required minLength={3} maxLength={80} value={values.title} onChange={(event) => update('title', event.target.value)} placeholder="e.g. Silver Sony headphones" /></label>
       <div className="form-grid">
         <label className="field">Category<select name="category" required value={values.category} onChange={(event) => update('category', event.target.value)}><option value="">Select a category</option>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
@@ -116,7 +116,7 @@ export function ReportForm({ kind: initialKind, edit, sample, onClose, onSave }:
       <div className="field"><span>Photo <small>Optional</small></span>
         <PhotoPicker file={file} existing={!remove ? edit?.photo : null} disabled={Boolean(working)} onChange={(value) => { setFile(value); setRemove(!value); }} />
         <p className="field-help">Frame the item and leave ID cards, contact details, and private identifying marks out of the photo.</p>
-        {sample && !edit && kind === 'lost' && <a className="quiet-link" href={`${sample.photo}?download=1`}><ArrowDownToLine size={14} />Download the sample photo</a>}
+        {sample && !edit && kind === 'lost' && <a className="quiet-link" href={`${sample.photo}?download=1`}><ArrowDownToLine size={14} />Download example photo</a>}
       </div>
       {kind === 'found' && <div className="privacy-box"><div><LockKeyhole size={18} /><strong>Private ownership check</strong></div>
         <p>Choose a detail someone would know only if the item were theirs. Only you and desk staff can see the answer.</p>

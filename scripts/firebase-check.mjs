@@ -111,7 +111,7 @@ try {
       await page.goto(server.url + scenario.entry);
       assert.equal(new URL(page.url()).pathname, '/sign-in');
       if (index === 0) assert.equal(new URL(page.url()).searchParams.get('next'), '/desk/claims');
-      assert.equal(await page.getByText('Demo accounts').count(), 0);
+      assert.equal(await page.getByRole('heading', { name: 'Choose a role' }).count(), 0);
       const [popup] = await Promise.all([
         page.waitForEvent('popup'),
         page.getByRole('button', { name: 'Continue with Google' }).click(),
@@ -126,7 +126,7 @@ try {
       assert.equal(active.user.firebaseUid, profiles[index].uid);
       assert.equal(active.user.role, roles[index]);
       assert.equal(active.demo, false);
-      assert.equal(await page.getByRole('button', { name: 'Switch demo role' }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: 'Switch role' }).count(), 0);
 
       await page.goto(server.url + scenario.page);
       assert.equal(new URL(page.url()).pathname, scenario.page);

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Check, ChevronDown, LogOut, ShieldCheck, X } from 'lucide-react';
+import { Bell, Check, ChevronDown, LogOut, X } from 'lucide-react';
 import { roles, type Kind, type Role } from '../shared/catalog.ts';
 import { afterSignIn, canAccessWorkspace, deskScreens, deskView, signInPath, workspaceNav, workspacePaths, workspaceScreen, type WorkspaceScreen as Screen } from '../shared/navigation.ts';
 import type { AppConfig, Dashboard, Desk, FirebaseWeb, Report, User } from '../shared/types.ts';
@@ -246,12 +246,11 @@ export function Workspace() {
         <nav className="workspace-links" aria-label="Workspace">{navItems()}</nav>
         <div className="top-tools">
           <span className="connection-pill" title={pollUpdates ? 'Checking for updates every 5 seconds' : live ? 'Updates are connected' : 'Connecting to live updates'}><i className={`status-dot${live ? '' : ' warming'}`} />{live ? pollUpdates ? 'Auto-refresh' : 'Live' : 'Connecting'}</span>
-          {state.demo && <span className="demo-indicator"><i /> Demo mode</span>}
           <Link href={workspacePaths.notifications} className="icon-button bell-button" aria-label={`Open notifications${state.stats.unread ? ` (${state.stats.unread} unread)` : ''}`} aria-current={screen === 'notifications' ? 'page' : undefined} onClick={() => { setPanel(null); setMenu(false); }}><Bell size={20} />{state.stats.unread > 0 && <i />}</Link>
           <div className="role-menu" ref={menuRef}>
-            <button type="button" className="role-button" aria-expanded={menu} aria-label={state.demo ? 'Switch demo role' : 'Account menu'} onClick={() => setMenu(!menu)} disabled={switching}>
+            <button type="button" className="role-button" aria-expanded={menu} aria-label={state.demo ? 'Switch role' : 'Account menu'} onClick={() => setMenu(!menu)} disabled={switching}>
               <Avatar name={user.name} /><span>{roles[user.role]}</span><ChevronDown size={15} /></button>
-            {menu && <div className="role-options"><div className="menu-caption">{state.demo ? 'Switch demo role' : <><strong>{user.name}</strong><span>{user.email}</span></>}</div>
+            {menu && <div className="role-options"><div className="menu-caption">{state.demo ? 'Switch role' : <><strong>{user.name}</strong><span>{user.email}</span></>}</div>
               {state.demo && (Object.keys(roles) as Role[]).map((role) => <button type="button" key={role} onClick={() => role === user.role ? setMenu(false) : void session('demo', { role })}>
                 {roles[role]}{role === user.role && <Check size={15} />}</button>)}
               <button type="button" className="logout" onClick={() => void session('logout')}><LogOut size={16} /> Sign out</button></div>}
@@ -285,14 +284,14 @@ function SignIn({ demo, config, error, working, login, google, demoLogin }: { de
   return <div className="landing signin-site">
     <header className="landing-bar"><Link href="/" className="brand-button" aria-label="Lost and Found Detective home"><Brand /></Link><Link className="landing-text-link public-data-link" href={workspacePaths.dataset}>Data library</Link></header>
     <main className="signin-frame landing-main"><section className="signin-form" aria-labelledby="signin-title">
-      <div><h1 id="signin-title">{demo ? 'Choose a demo role' : 'Sign in'}</h1><p>{demo ? 'Try the campus workflow with sample reports. Use fictional details and photos.' : config.firebase ? 'Use your Google account to open your campus workspace.' : 'Open your campus lost and found workspace.'}</p></div>
+      <div><h1 id="signin-title">{demo ? 'Choose a role' : 'Sign in'}</h1><p>{demo ? 'Select a role to open the campus workspace. Use fictional details and photos in reports.' : config.firebase ? 'Use your Google account to open your campus workspace.' : 'Open your campus lost and found workspace.'}</p></div>
     {config.firebase && <button type="button" className="button button-outline google-button" disabled={working} onClick={google}><img src="/google-signin.svg" width="18" height="18" alt="" />{working ? 'Signing in…' : 'Continue with Google'}</button>}
     {config.firebase?.emulator && <p className="field-help">Local sign-in testing is active.</p>}
     {!demo && config.passwordLogin && <form className="form-stack" onSubmit={submit}><label className="field">Email<input type="email" name="email" autoComplete="username" required /></label>
       <label className="field">Password<input type="password" name="password" autoComplete="current-password" required /></label>
       <button type="submit" disabled={working} className="button button-primary">{working ? 'Signing in…' : 'Sign in'}</button></form>}
     <ErrorNote message={error} />
-    {demo && <div className="demo-login"><strong><ShieldCheck size={16} /> Demo accounts</strong><div>{(Object.keys(roles) as Role[]).map((role) => <button key={role} type="button" disabled={working} className="button button-soft button-small" onClick={() => demoLogin(role)}>{roles[role]}</button>)}</div></div>}
+    {demo && <div className="role-chooser">{(Object.keys(roles) as Role[]).map((role) => <button key={role} type="button" disabled={working} className="button button-soft button-small" onClick={() => demoLogin(role)}>{roles[role]}</button>)}</div>}
     </section><div className="signin-photo" aria-hidden="true"><img src="/campus-library.webp" alt="" /></div></main>
   </div>;
 }
