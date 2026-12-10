@@ -1,0 +1,7 @@
+This distribution includes a modified MobileNetV2-12 INT8 model from the ONNX Model Zoo, licensed under Apache License 2.0. See LICENSE in this directory.
+
+Source: https://github.com/onnx/models/tree/main/validated/vision/classification/mobilenet
+Source artifact: mobilenetv2-12-int8.onnx
+Source SHA-256: cc028fe6cae7bc11a4ff53cfc9b79c920e8be65ce33a904ec3e2a8f66d77f95f
+
+Changes made for The Lost & Found Detective: Removed the ImageNet classification head after Reshape_103 and its unused initializers. The output is now the dequantized 1,280-dimensional pooled feature vector, named pooled_features. The pretrained encoder weights are unchanged.

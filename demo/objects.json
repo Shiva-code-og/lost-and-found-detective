@@ -1,0 +1,19 @@
+{
+  "silver": { "type": "headphones", "color": "#c3bdc8", "accent": "#ded5c8", "mark": "triangle", "markColor": "#4d9f95", "label": "SONY", "background": "#ded6c8" },
+  "jbl": { "type": "headphones", "color": "#aeb1b7", "accent": "#ddd9cf", "mark": "circle", "markColor": "#f1ece1", "label": "JBL", "background": "#dcd7c9" },
+  "studio": { "type": "headphones", "color": "#222229", "accent": "#29282c", "mark": "stripe", "markColor": "#e6823c", "label": "KOSS", "background": "#c7bcc8" },
+  "sun": { "type": "bottle", "color": "#e3bc45", "accent": "#38323a", "mark": "moon", "markColor": "#493b4b", "label": "HYDRO", "background": "#ded8eb" },
+  "amber": { "type": "bottle", "color": "#d9943f", "accent": "#37303d", "mark": "mountain", "markColor": "#392b3b", "label": "TRAILMARK", "background": "#e0d4c5" },
+  "foam": { "type": "bottle", "color": "#8eb8a7", "accent": "#aeb4af", "mark": "heron", "markColor": "#f1f0db", "label": "KANTEEN", "background": "#dcd3be" },
+  "contigo": { "type": "bottle", "color": "#ba4246", "accent": "#353139", "mark": "penguin", "markColor": "#e8dadd", "label": "CONTIGO", "background": "#d9c9be" },
+  "camel": { "type": "bottle", "color": "#b6444a", "accent": "#432937", "mark": "penguin", "markColor": "#dcd2d2", "label": "CAMELBAK", "background": "#dcc9c4" },
+  "coal": { "type": "bottle", "color": "#25262a", "accent": "#29333c", "mark": "stripe", "markColor": "#6e8cba", "label": "SPORT", "background": "#b8bdc5" },
+  "plum": { "type": "bag", "color": "#624354", "accent": "#a17464", "mark": "diamond", "markColor": "#d0a771", "label": "18 L", "background": "#ded5e0" },
+  "navy": { "type": "bag", "color": "#374b65", "accent": "#89909e", "mark": "stripe", "markColor": "#b4bcc7", "label": "COMMUTER", "background": "#d4d2e0" },
+  "canvas": { "type": "messenger", "color": "#b8956c", "accent": "#694f3a", "mark": "sunrise", "markColor": "#cd8057", "label": "FIELD", "background": "#e2d6c9" },
+  "redkeys": { "type": "keys", "color": "#ac424f", "accent": "#c6a26c", "mark": "star", "label": "", "background": "#c8d1d1" },
+  "bikekey": { "type": "keys", "color": "#3d7955", "accent": "#a8ada9", "mark": "circle", "label": "", "background": "#e0d8c5" },
+  "sage": { "type": "book", "color": "#7c9582", "accent": "#4f6858", "mark": "fern", "markColor": "#dbe0bd", "label": "FIELD NOTES", "background": "#d6dfd2" },
+  "dune": { "type": "book", "color": "#252e4a", "accent": "#ceac62", "mark": "sunrise", "markColor": "#e8ac62", "label": "DUNE", "background": "#d5c8b5" },
+  "navybook": { "type": "book", "color": "#455e88", "accent": "#222c42", "mark": "stripe", "markColor": "#b4c0cd", "label": "NOTES", "background": "#e1d8cb" }
+}
